@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mading Digital — Kelas R RPL 7</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            paper: '#F8F6F1',
+            navy: {
+              800: '#1E293B',
+              900: '#0F172A',
+            },
+            amber: {
+              accent: '#D97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Latar belakang tekstur papan mading halus */
+    body {
+      background-color: #F7F5F0;
+      background-image: radial-gradient(#DED9CE 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Animasi halus untuk modal pop-up */
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-modal {
+      animation: modalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom scrollbar untuk detail modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification (Pengganti alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium border border-slate-700">
+      <span id="toast-icon">✅</span>
+      <span id="toast-message">Berhasil disalin!</span>
+    </div>
+  </div>
+
+  <!-- Header & Branding -->
+  <header class="bg-slate-900 text-white border-b-4 border-amber-500 shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        
+        <!-- Judul Mading -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 text-amber-400">
+            <!-- Icon Papan Pengumuman -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 sm:w-7 sm:h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                Mading Digital — Kelas R RPL 7
+              </h1>
+              <span class="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider bg-amber-500 text-slate-950 rounded-full">
+                Ilmu Hukum
+              </span>
+            </div>
+            <p class="text-slate-300 text-xs sm:text-sm mt-0.5">
+              Pusat Informasi Penting, Syarat & Tugas UTS — Program Studi Sarjana Ilmu Hukum
+            </p>
+          </div>
+        </div>
+
+        <!-- Status Sumber Data & Tombol Pengaturan Google Sheets -->
+        <div class="flex flex-wrap items-center gap-2.5 self-start md:self-center">
+          <div id="sync-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 text-slate-200 border border-slate-700">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="sync-status-text">Data Contoh (Lokal)</span>
+          </div>
+
+          <button onclick="openSheetsModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white transition shadow-sm cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>Hubungkan Google Sheets</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Panel Filter & Pencarian -->
+    <section class="bg-white/95 backdrop-blur-sm p-4 sm:p-5 rounded-2xl shadow-sm border border-stone-200/90 mb-6 sm:mb-8">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        
+        <!-- Kategori Filter Pills -->
+        <div id="category-filters" class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 no-scrollbar">
+          <button data-category="Semua" class="filter-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white transition whitespace-nowrap cursor-pointer">
+            Semua Info
+          </button>
+          <button data-category="Tugas UTS" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-stone-100 text-slate-700 hover:bg-stone-200 transition whitespace-nowrap cursor-pointer">
+            📝 Tugas UTS
+          </button>
+          <button data-category="Syarat Ujian" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-stone-100 text-slate-700 hover:bg-stone-200 transition whitespace-nowrap cursor-pointer">
+            📋 Syarat & Pedoman
+          </button>
+          <button data-category="Pengumuman Penting" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-stone-100 text-slate-700 hover:bg-stone-200 transition whitespace-nowrap cursor-pointer">
+            📌 Pengumuman Penting
+          </button>
+          <button data-category="Jadwal & Akademik" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-stone-100 text-slate-700 hover:bg-stone-200 transition whitespace-nowrap cursor-pointer">
+            🗓️ Jadwal & Kelas
+          </button>
+        </div>
+
+        <!-- Kotak Pencarian -->
+        <div class="relative w-full lg:w-72 shrink-0">
+          <input 
+            type="text" 
+            id="search-input" 
+            placeholder="Cari matkul, dosen, atau kata kunci..." 
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition"
+          />
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Baris Info Jumlah & Tombol Refresh -->
+      <div class="flex items-center justify-between mt-3.5 pt-3 border-t border-stone-100 text-xs text-slate-500">
+        <p>Menampilkan <span id="result-count" class="font-bold text-slate-800">0</span> pengumuman di papan mading</p>
+        <button id="refresh-btn" onclick="refreshData()" class="inline-flex items-center gap-1 text-slate-600 hover:text-amber-600 font-medium transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Muat Ulang Data</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Loading State -->
+    <div id="loading-state" class="hidden py-16 text-center">
+      <div class="inline-block w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+      <p class="text-sm font-medium text-slate-600">Mengambil data terbaru dari Google Sheets...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden bg-white rounded-2xl border border-stone-200 p-10 text-center shadow-sm">
+      <div class="w-14 h-14 rounded-2xl bg-stone-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+        📭
+      </div>
+      <h3 class="font-display font-bold text-slate-800 text-lg">Tidak ada pengumuman ditemukan</h3>
+      <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Coba ubah kata kunci pencarian atau pilih kategori "Semua Info" untuk melihat seluruh pengumuman kelas.</p>
+      <button onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition cursor-pointer">
+        Reset Filter
+      </button>
+    </div>
+
+    <!-- Grid Kartu Mading -->
+    <section id="mading-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+      <!-- Kartu pengumuman dirender melalui JavaScript -->
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-stone-200 mt-12 py-5 px-4 text-center text-xs text-slate-500">
+    <p class="font-medium text-slate-700">Mading Digital Kelas R RPL 7 — Program Studi Sarjana Ilmu Hukum</p>
+    <p class="mt-1">Dikelola oleh Korlas Kelas R RPL 7 • Klik kartu mana saja untuk membaca rincian lengkap & menyalin info.</p>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: POP-UP DETAIL PENGUMUMAN                                     -->
+  <!-- ===================================================================== -->
+  <div id="detail-modal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5" onclick="closeDetailModalOnBackdrop(event)">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-stone-200 overflow-hidden animate-modal flex flex-col max-h-[90vh]">
+      
+      <!-- Header Modal -->
+      <div id="modal-header-accent" class="px-5 sm:px-6 py-4 bg-slate-900 text-white flex items-start justify-between gap-4 border-b-4 border-amber-500">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span id="modal-category" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-white/15 text-amber-300">
+              Tugas UTS
+            </span>
+            <span id="modal-priority" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-rose-500 text-white">
+              PENTING
+            </span>
+          </div>
+          <h2 id="modal-title" class="font-display text-lg sm:text-xl font-bold leading-snug text-white">
+            Judul Pengumuman
+          </h2>
+        </div>
+        <button onclick="closeDetailModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition shrink-0 cursor-pointer" aria-label="Tutup">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Isi Detail Modal (Scrollable) -->
+      <div class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-5">
+        
+        <!-- Kotak Metadata (Mata Kuliah, Dosen, Tenggat) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-stone-50 p-4 rounded-xl border border-stone-200/80 text-sm">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Mata Kuliah</span>
+            <span id="modal-matkul" class="font-semibold text-slate-800 mt-0.5 block">-</span>
+          </div>
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Dosen Pengampu</span>
+            <span id="modal-dosen" class="font-semibold text-slate-800 mt-0.5 block">-</span>
+          </div>
+          <div class="sm:col-span-2 pt-2 border-t border-stone-200/70 flex items-center gap-2">
+            <span class="text-base">⏰</span>
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Tenggat Waktu / Jadwal</span>
+              <span id="modal-deadline" class="font-bold text-amber-700 text-sm block">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Penjelasan Lengkap -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Rincian & Ketentuan Lengkap</h3>
+          <div id="modal-detail" class="text-sm sm:text-[15px] text-slate-700 leading-relaxed whitespace-pre-line bg-white rounded-xl">
+            <!-- Isi detail lengkap -->
+          </div>
+        </div>
+
+        <!-- Tautan Tambahan (jika ada) -->
+        <div id="modal-link-wrapper" class="hidden pt-2">
+          <a id="modal-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-xs sm:text-sm font-semibold transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+            <span>Buka Tautan / Dokumen Lampiran</span>
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Footer Aksi Modal -->
+      <div class="px-5 sm:px-6 py-3.5 bg-stone-50 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3">
+        <button onclick="copyAnnouncementText()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          <span>Salin Info untuk WhatsApp</span>
+        </button>
+
+        <button onclick="closeDetailModal()" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Tutup
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: PENGATURAN & PANDUAN GOOGLE SHEETS (TANPA DATABASE)          -->
+  <!-- ===================================================================== -->
+  <div id="sheets-modal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5" onclick="closeSheetsModalOnBackdrop(event)">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-stone-200 overflow-hidden animate-modal flex flex-col max-h-[90vh]">
+      
+      <!-- Header -->
+      <div class="px-5 sm:px-6 py-4 bg-emerald-800 text-white flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">📊</span>
+          <div>
+            <h2 class="font-display text-lg font-bold">Hubungkan Google Sheets</h2>
+            <p class="text-xs text-emerald-100">Update isi mading cukup dari tabel Google Sheets tanpa database</p>
+          </div>
+        </div>
+        <button onclick="closeSheetsModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Isi Panduan & Form -->
+      <div class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-5 text-sm">
+        
+        <!-- Input Link CSV -->
+        <div class="bg-emerald-50/70 border border-emerald-200 p-4 rounded-xl space-y-3">
+          <label for="sheets-url-input" class="block font-bold text-emerald-950 text-xs uppercase tracking-wider">
+            Tempel Link CSV Google Sheets yang Sudah Dipublikasikan:
+          </label>
+          <input 
+            type="url" 
+            id="sheets-url-input" 
+            placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" 
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button onclick="saveAndSyncSheets()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
+              Simpan & Sinkronkan Sekarang
+            </button>
+            <button onclick="resetToDefaultData()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 text-slate-700 border border-stone-300 text-xs font-medium transition cursor-pointer">
+              Gunakan Data Contoh Bawaan
+            </button>
+          </div>
+        </div>
+
+        <!-- Langkah-Langkah Setup -->
+        <div class="space-y-3">
+          <h3 class="font-display font-bold text-slate-900 text-base">Cara Mengatur Google Sheets (Cuma 2 Menit):</h3>
+          <ol class="list-decimal list-inside space-y-2 text-slate-700 text-xs sm:text-sm leading-relaxed">
+            <li>Buka <strong>Google Sheets</strong> baru, lalu buat baris pertama (Header Kolom) persis dengan nama kolom berikut:</li>
+          </ol>
+
+          <!-- Tabel Nama Kolom -->
+          <div class="bg-slate-900 text-slate-100 p-3.5 rounded-xl overflow-x-auto">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] uppercase tracking-wider text-amber-400 font-bold">Urutan Nama Kolom (Baris 1):</span>
+              <button onclick="copySheetHeaders()" class="text-[11px] bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg text-white font-medium transition cursor-pointer">
+                Salin Header Kolom
+              </button>
+            </div>
+            <code class="text-xs font-mono text-emerald-300 whitespace-nowrap block">
+              Judul | Kategori | Mata_Kuliah | Dosen | Deadline | Prioritas | Ringkasan | Detail_Lengkap | Link_Tambahan
+            </code>
+          </div>
+
+          <ol start="2" class="list-decimal list-inside space-y-2 text-slate-700 text-xs sm:text-sm leading-relaxed">
+            <li>Isi baris ke-2 dan seterusnya dengan info tugas/pengumuman kelas. (Isi kolom <strong>Prioritas</strong> dengan kata <code class="bg-stone-100 px-1.5 py-0.5 rounded text-rose-600 font-semibold">PENTING</code> atau <code class="bg-stone-100 px-1.5 py-0.5 rounded text-amber-700 font-semibold">DEADLINE</code> agar muncul pin merah/oranye).</li>
+            <li>Di Google Sheets, klik menu <strong>File → Bagikan (Share) → Publikasikan ke web (Publish to web)</strong>.</li>
+            <li>Pada pilihan format, ubah <em>Halaman Web</em> menjadi <strong>Nilai yang dipisahkan koma (.csv)</strong>, lalu klik <strong>Publikasikan</strong>.</li>
+            <li>Salin link yang muncul, lalu tempel pada kotak di atas!</li>
+          </ol>
+
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <strong>Tips untuk Korlas:</strong> Jika file HTML ini dibagikan ke mahasiswa agar langsung otomatis memuat Google Sheets milikmu tanpa mereka perlu menempel link, cukup isi variabel <code class="font-mono bg-amber-100 px-1 rounded">DEFAULT_GOOGLE_SHEET_CSV_URL</code> di bagian atas kode JavaScript file ini.
+          </div>
+        </div>
+
+      </div>
+
+      <div class="px-5 sm:px-6 py-3.5 bg-stone-50 border-t border-stone-200 flex justify-end">
+        <button onclick="closeSheetsModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Tutup Panduan
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA APLIKASI & PARSER GOOGLE SHEETS CSV                            -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * KONFIGURASI UTAMA KORLAS:
+     * Jika sudah punya link CSV dari Google Sheets (File -> Share -> Publish to web -> CSV),
+     * tempelkan link-nya di dalam tanda kutip di bawah ini agar semua mahasiswa yang membuka
+     * halaman ini otomatis melihat data terbaru dari Google Sheets!
+     */
+    const DEFAULT_GOOGLE_SHEET_CSV_URL = "";
+
+    // Kunci penyimpanan lokal browser
+    const STORAGE_KEY_URL = "mading_rpl7_sheets_csv_url";
+
+    // Data bawaan realistis untuk Kelas R RPL 7 (langsung tampil tanpa setup)
+    const SAMPLE_ANNOUNCEMENTS = [
+      {
+        id: 1,
+        judul: "Tugas UTS Metode Penelitian dan Penulisan Hukum (MPPH) — Penyusunan Bab 1",
+        kategori: "Tugas UTS",
+        mataKuliah: "Metode Penelitian dan Penulisan Hukum (HW 5531)",
+        dosen: "Prof. Dr. Sri Astutik, S.H., M.H.",
+        deadline: "Estimasi: Senin, 14 Desember 2026 (Menunggu konfirmasi final dosen)",
+        prioritas: "DEADLINE",
+        ringkasan: "Membuat kerangka awal Bab 1 meliputi Judul, Latar Belakang, Rumusan Masalah, Tujuan, dan Manfaat. Pembahasan harus fokus dan tidak menyimpang.",
+        detailLengkap: "Ketentuan Pengerjaan Tugas UTS MPPH:\n\n1. Bentuk Tugas:\nMenyusun kerangka awal Bab 1 (bukan proposal skripsi utuh maupun sekadar judul saja), yang mencakup:\n• Judul Penelitian Hukum\n• Latar Belakang Masalah\n• Rumusan Masalah\n• Tujuan Penelitian\n• Manfaat Penelitian\n\n2. Fokus Pembahasan:\nPastikan uraian latar belakang hingga rumusan masalah saling terhubung, fokus pada isu hukum yang diangkat, dan tidak melebar/menyimpang.\n\n3. Waktu & Teknis Pengumpulan:\n• Jika mengikuti jadwal pertemuan berikutnya, perkuliahan jatuh pada hari Senin, 14 Desember 2026.\n• Kepastian jam dan teknis pengumpulan sedang dikonfirmasi oleh Korlas kepada Prof. Sri.\n• Mohon rekan-rekan segera mencicil pengerjaannya dari sekarang agar dapat mengumpulkan tepat waktu.",
+        linkTambahan: ""
+      },
+      {
+        id: 2,
+        judul: "Pedoman Penulisan Skripsi 2025 & Informasi Pengajuan Judul Resmi",
+        kategori: "Syarat Ujian",
+        mataKuliah: "Informasi Akademik & Tugas Akhir",
+        dosen: "Program Studi Sarjana Ilmu Hukum",
+        deadline: "Berlaku Semester 1 & Persiapan Semester 2",
+        prioritas: "PENTING",
+        ringkasan: "Acuan format penulisan karya ilmiah menggunakan Pedoman Skripsi 2025. Pengajuan judul skripsi resmi dilaksanakan pada Semester 2.",
+        detailLengkap: "Poin Penting Terkait Pedoman Skripsi & Pengajuan Judul:\n\n1. Acuan Penulisan:\nUntuk format penulisan kutipan, tata letak, dan sistematika penulisan Bab 1 pada mata kuliah MPPH, rekan-rekan dapat merujuk pada file 'PEDOMAN SKRIPSI 2025 (Fix 24-11-2025).docx' yang telah dibagikan Korlas.\n\n2. Waktu Pengajuan Judul Skripsi:\nPengajuan judul skripsi resmi ke program studi baru dilaksanakan pada Semester 2.\n\n3. Strategi Saat Ini:\nFokus utama kita saat ini adalah menyelesaikan tugas UTS MPPH (Bab 1) terlebih dahulu dengan baik sesuai arahan Prof. Sri.",
+        linkTambahan: ""
+      },
+      {
+        id: 3,
+        judul: "Status Perkuliahan Hukum Ketenagakerjaan & Hubungan Industrial",
+        kategori: "Jadwal & Akademik",
+        mataKuliah: "Hukum Ketenagakerjaan dan Hubungan Industrial (HW 3312)",
+        dosen: "Dr. Dudik Djaja Sidharta, S.H., M.H.",
+        deadline: "Kamis, 10 Desember 2026 — Pukul 18.00 WIB",
+        prioritas: "PENTING",
+        ringkasan: "Koordinasi kelas reschedule pukul 18.00 WIB. Mohon rekan-rekan memantau informasi lanjutan di grup kelas terkait konfirmasi dosen.",
+        detailLengkap: "Informasi Perkuliahan Hukum Ketenagakerjaan:\n\n• Jadwal Reschedule: Kamis, 10 Desember 2026 pukul 18.00 WIB.\n• Status Koordinasi: Korlas telah mengirimkan pesan pengingat dan follow-up kepada Bapak Dr. Dudik Djaja Sidharta, S.H., M.H.\n• Arahan Mahasiswa: Mohon rekan-rekan tetap memantau grup WhatsApp Kelas R RPL 7. Segera setelah ada balasan atau arahan dari beliau, Korlas akan langsung mengabari di grup.",
+        linkTambahan: ""
+      },
+      {
+        id: 4,
+        judul: "Koordinasi Jadwal Kuliah Pengganti Pengantar Hukum Indonesia (PHI)",
+        kategori: "Jadwal & Akademik",
+        mataKuliah: "Pengantar Hukum Indonesia (HW 3103)",
+        dosen: "Ernu Widodo, S.H., M.H.",
+        deadline: "Usulan: Jum'at, 11 Desember 2026 Pukul 18.00 WIB",
+        prioritas: "INFO",
+        ringkasan: "Korlas telah mengajukan permohonan kesediaan kuliah pengganti PHI untuk hari Jum'at malam pukul 18.00 WIB karena jadwal kelas kosong.",
+        detailLengkap: "Update Koordinasi Kuliah Pengganti PHI:\n\n• Mengingat hari Jum'at, 11 Desember 2026 tidak ada jadwal perkuliahan lain di Kelas R RPL 7, Korlas telah menghubungi Bapak Ernu Widodo, S.H., M.H. untuk menanyakan kesediaan beliau mengadakan kuliah pengganti pukul 18.00 WIB.\n• Saat ini masih menunggu konfirmasi waktu terbaik dari beliau.\n• Informasi kepastian pelaksanaan kelas akan segera diumumkan di grup begitu mendapat balasan.",
+        linkTambahan: ""
+      }
+    ];
+
+    // State Aplikasi
+    let announcements = [];
+    let currentCategory = "Semua";
+    let searchQuery = "";
+    let activeAnnouncement = null;
+
+    // Inisialisasi saat halaman dimuat
+    document.addEventListener("DOMContentLoaded", () => {
+      setupEventListeners();
+      loadInitialData();
+    });
+
+    function setupEventListeners() {
+      // Filter kategori
+      const filterButtons = document.querySelectorAll(".filter-btn");
+      filterButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          filterButtons.forEach(b => {
+            b.classList.remove("bg-slate-900", "text-white", "font-semibold");
+            b.classList.add("bg-stone-100", "text-slate-700", "font-medium");
+          });
+          btn.classList.remove("bg-stone-100", "text-slate-700", "font-medium");
+          btn.classList.add("bg-slate-900", "text-white", "font-semibold");
+
+          currentCategory = btn.getAttribute("data-category");
+          renderBoard();
+        });
+      });
+
+      // Pencarian real-time
+      const searchInput = document.getElementById("search-input");
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value.toLowerCase().trim();
+        renderBoard();
+      });
+
+      // Tutup modal dengan tombol ESC
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeDetailModal();
+          closeSheetsModal();
+        }
+      });
+    }
+
+    // Mendapatkan URL Google Sheets aktif (dari localStorage atau konfigurasi default)
+    function getActiveSheetUrl() {
+      const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
+      if (savedUrl && savedUrl.trim() !== "") return savedUrl.trim();
+      if (DEFAULT_GOOGLE_SHEET_CSV_URL && DEFAULT_GOOGLE_SHEET_CSV_URL.trim() !== "") {
+        return DEFAULT_GOOGLE_SHEET_CSV_URL.trim();
+      }
+      return "";
+    }
+
+    async function loadInitialData() {
+      const sheetUrl = getActiveSheetUrl();
+      if (sheetUrl) {
+        document.getElementById("sheets-url-input").value = sheetUrl;
+        await fetchFromGoogleSheets(sheetUrl);
+      } else {
+        useSampleData();
+      }
+    }
+
+    function useSampleData() {
+      announcements = [...SAMPLE_ANNOUNCEMENTS];
+      updateSyncStatus(false, "Data Contoh (Lokal)");
+      renderBoard();
+    }
+
+    async function refreshData() {
+      const sheetUrl = getActiveSheetUrl();
+      if (sheetUrl) {
+        await fetchFromGoogleSheets(sheetUrl);
+        showToast("Data mading berhasil diperbarui dari Google Sheets!", "🔄");
+      } else {
+        useSampleData();
+        showToast("Memuat ulang data contoh mading.", "✅");
+      }
+    }
+
+    function updateSyncStatus(isSynced, label) {
+      const dot = document.getElementById("sync-dot");
+      const text = document.getElementById("sync-status-text");
+      text.textContent = label;
+      if (isSynced) {
+        dot.classList.remove("bg-amber-400");
+        dot.classList.add("bg-emerald-400");
+      } else {
+        dot.classList.remove("bg-emerald-400");
+        dot.classList.add("bg-amber-400");
+      }
+    }
+
+    // Mengambil & mem-parsing CSV dari Google Sheets
+    async function fetchFromGoogleSheets(csvUrl) {
+      const loadingEl = document.getElementById("loading-state");
+      const gridEl = document.getElementById("mading-grid");
+      const emptyEl = document.getElementById("empty-state");
+
+      loadingEl.classList.remove("hidden");
+      gridEl.classList.add("hidden");
+      emptyEl.classList.add("hidden");
+
+      try {
+        // Tambahkan timestamp cache-buster agar selalu mendapat versi terbaru
+        const separator = csvUrl.includes("?") ? "&" : "?";
+        const fetchUrl = `${csvUrl}${separator}_t=${Date.now()}`;
+
+        const response = await fetch(fetchUrl);
+        if (!response.ok) {
+          throw new Error(`HTTP Error: ${response.status}`);
+        }
+
+        const csvText = await response.text();
+        const parsedItems = parseCSVToAnnouncements(csvText);
+
+        if (parsedItems.length === 0) {
+          throw new Error("Baris data kosong atau format header tidak sesuai.");
+        }
+
+        announcements = parsedItems;
+        updateSyncStatus(true, "Terhubung Google Sheets");
+        loadingEl.classList.add("hidden");
+        renderBoard();
+      } catch (error) {
+        console.error("Gagal memuat Google Sheets:", error);
+        loadingEl.classList.add("hidden");
+        showToast("Gagal memuat Google Sheets. Menampilkan data contoh.", "⚠️");
+        useSampleData();
+      }
+    }
+
+    // Parser CSV tangguh (mendukung tanda kutip, koma di dalam teks, dan baris baru)
+    function parseCSV(text) {
+      const rows = [];
+      let currentRow = [];
+      let currentVal = "";
+      let insideQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const nextChar = text[i + 1];
+
+        if (char === '"') {
+          if (insideQuotes && nextChar === '"') {
+            currentVal += '"';
+            i++;
+          } else {
+            insideQuotes = !insideQuotes;
+          }
+        } else if (char === "," && !insideQuotes) {
+          currentRow.push(currentVal.trim());
+          currentVal = "";
+        } else if ((char === "\n" || (char === "\r" && nextChar === "\n")) && !insideQuotes) {
+          if (char === "\r") i++;
+          currentRow.push(currentVal.trim());
+          if (currentRow.some(cell => cell !== "")) {
+            rows.push(currentRow);
+          }
+          currentRow = [];
+          currentVal = "";
+        } else {
+          currentVal += char;
+        }
+      }
+
+      if (currentVal !== "" || currentRow.length > 0) {
+        currentRow.push(currentVal.trim());
+        if (currentRow.some(cell => cell !== "")) {
+          rows.push(currentRow);
+        }
+      }
+
+      return rows;
+    }
+
+    function parseCSVToAnnouncements(csvText) {
+      const rows = parseCSV(csvText);
+      if (rows.length < 2) return [];
+
+      const headers = rows[0].map(h => h.toLowerCase().replace(/\s+/g, "_"));
+      const items = [];
+
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const getCol = (names) => {
+          for (const name of names) {
+            const idx = headers.indexOf(name);
+            if (idx !== -1 && row[idx]) return row[idx];
+          }
+          return "";
+        };
+
+        const judul = getCol(["judul", "title", "pengumuman"]);
+        if (!judul) continue; // Lewati baris tanpa judul
+
+        items.push({
+          id: i,
+          judul: judul,
+          kategori: getCol(["kategori", "category"]) || "Pengumuman Penting",
+          mataKuliah: getCol(["mata_kuliah", "matkul", "mata_kuliah_/_topik"]) || "Umum / Kelas R RPL 7",
+          dosen: getCol(["dosen", "dosen_pengampu"]) || "-",
+          deadline: getCol(["deadline", "tenggat", "jadwal", "waktu"]) || "Menyesuaikan informasi kelas",
+          prioritas: (getCol(["prioritas", "status", "label"]) || "INFO").toUpperCase(),
+          ringkasan: getCol(["ringkasan", "preview", "deskripsi_singkat"]) || getCol(["detail_lengkap", "detail"]).slice(0, 140) + "...",
+          detailLengkap: getCol(["detail_lengkap", "detail", "isi", "keterangan"]) || getCol(["ringkasan"]),
+          linkTambahan: getCol(["link_tambahan", "link", "tautan", "url"]) || ""
+        });
+      }
+
+      return items;
+    }
+
+    // Render Kartu Mading ke Layar
+    function renderBoard() {
+      const gridEl = document.getElementById("mading-grid");
+      const emptyEl = document.getElementById("empty-state");
+      const countEl = document.getElementById("result-count");
+
+      const filtered = announcements.filter(item => {
+        const matchCat = currentCategory === "Semua" || 
+          item.kategori.toLowerCase().includes(currentCategory.toLowerCase());
+
+        const matchSearch = !searchQuery || 
+          item.judul.toLowerCase().includes(searchQuery) ||
+          item.mataKuliah.toLowerCase().includes(searchQuery) ||
+          item.dosen.toLowerCase().includes(searchQuery) ||
+          item.ringkasan.toLowerCase().includes(searchQuery) ||
+          item.detailLengkap.toLowerCase().includes(searchQuery);
+
+        return matchCat && matchSearch;
+      });
+
+      countEl.textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        gridEl.classList.add("hidden");
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      gridEl.classList.remove("hidden");
+
+      gridEl.innerHTML = filtered.map(item => {
+        const style = getCategoryStyle(item.kategori);
+        const priorityBadge = getPriorityBadge(item.prioritas);
+
+        return `
+          <article 
+            onclick="openDetailModal(${item.id})" 
+            class="group bg-white rounded-2xl border border-stone-200/90 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between overflow-hidden cursor-pointer relative"
+          >
+            <!-- Aksen Garis Atas Warna Kategori -->
+            <div class="h-1.5 w-full ${style.topBar}"></div>
+
+            <div class="p-5 flex-1 flex flex-col">
+              <!-- Baris Atas: Kategori & Pin Prioritas -->
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ${style.badgeBg} ${style.badgeText}">
+                  <span>${style.icon}</span>
+                  <span>${escapeHtml(item.kategori)}</span>
+                </span>
+                ${priorityBadge}
+              </div>
+
+              <!-- Judul Pengumuman -->
+              <h2 class="font-display font-bold text-slate-900 text-base sm:text-[17px] leading-snug group-hover:text-amber-700 transition-colors mb-2.5">
+                ${escapeHtml(item.judul)}
+              </h2>
+
+              <!-- Info Mata Kuliah & Dosen -->
+              <div class="space-y-1 mb-3 text-xs text-slate-600 bg-stone-50 p-2.5 rounded-xl border border-stone-100">
+                <div class="flex items-start gap-1.5">
+                  <span class="text-slate-400 shrink-0">📚</span>
+                  <span class="font-semibold text-slate-800 line-clamp-1">${escapeHtml(item.mataKuliah)}</span>
+                </div>
+                <div class="flex items-start gap-1.5">
+                  <span class="text-slate-400 shrink-0">👨‍🏫</span>
+                  <span class="line-clamp-1">${escapeHtml(item.dosen)}</span>
+                </div>
+              </div>
+
+              <!-- Ringkasan Singkat -->
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3 mb-4 flex-1">
+                ${escapeHtml(item.ringkasan)}
+              </p>
+
+              <!-- Tenggat Waktu -->
+              <div class="pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/70 max-w-[68%]">
+                  <span class="shrink-0">⏰</span>
+                  <span class="truncate">${escapeHtml(item.deadline)}</span>
+                </div>
+
+                <span class="inline-flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:text-amber-600 transition shrink-0">
+                  <span>Detail</span>
+                  <span class="transform group-hover:translate-x-0.5 transition-transform">→</span>
+                </span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function getCategoryStyle(kategori) {
+      const cat = kategori.toLowerCase();
+      if (cat.includes("uts") || cat.includes("tugas")) {
+        return {
+          icon: "📝",
+          topBar: "bg-amber-500",
+          badgeBg: "bg-amber-100/80",
+          badgeText: "text-amber-900"
+        };
+      }
+      if (cat.includes("syarat") || cat.includes("pedoman")) {
+        return {
+          icon: "📋",
+          topBar: "bg-blue-600",
+          badgeBg: "bg-blue-50",
+          badgeText: "text-blue-800"
+        };
+      }
+      if (cat.includes("jadwal") || cat.includes("akademik")) {
+        return {
+          icon: "🗓️",
+          topBar: "bg-emerald-600",
+          badgeBg: "bg-emerald-50",
+          badgeText: "text-emerald-800"
+        };
+      }
+      return {
+        icon: "📌",
+        topBar: "bg-rose-600",
+        badgeBg: "bg-rose-50",
+        badgeText: "text-rose-800"
+      };
+    }
+
+    function getPriorityBadge(prioritas) {
+      const p = prioritas.toUpperCase();
+      if (p.includes("DEADLINE")) {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-600 text-white shadow-2xs">📌 DEADLINE</span>`;
+      }
+      if (p.includes("PENTING") || p.includes("URGENT")) {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-slate-950">📌 PENTING</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-200 text-slate-700">${escapeHtml(p)}</span>`;
+    }
+
+    // =====================================================================
+    // FUNGSI MODAL DETAIL PENGUMUMAN
+    // =====================================================================
+    function openDetailModal(id) {
+      const item = announcements.find(a => a.id === id);
+      if (!item) return;
+
+      activeAnnouncement = item;
+
+      document.getElementById("modal-category").textContent = item.kategori;
+      document.getElementById("modal-priority").textContent = item.prioritas;
+      document.getElementById("modal-title").textContent = item.judul;
+      document.getElementById("modal-matkul").textContent = item.mataKuliah;
+      document.getElementById("modal-dosen").textContent = item.dosen;
+      document.getElementById("modal-deadline").textContent = item.deadline;
+      document.getElementById("modal-detail").textContent = item.detailLengkap;
+
+      const linkWrapper = document.getElementById("modal-link-wrapper");
+      const linkEl = document.getElementById("modal-link");
+      if (item.linkTambahan && item.linkTambahan.startsWith("http")) {
+        linkEl.href = item.linkTambahan;
+        linkWrapper.classList.remove("hidden");
+      } else {
+        linkWrapper.classList.add("hidden");
+      }
+
+      document.getElementById("detail-modal").classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeDetailModal() {
+      document.getElementById("detail-modal").classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function closeDetailModalOnBackdrop(event) {
+      if (event.target.id === "detail-modal") {
+        closeDetailModal();
+      }
+    }
+
+    // Salin format pesan rapi siap tempel ke WhatsApp
+    function copyAnnouncementText() {
+      if (!activeAnnouncement) return;
+      const a = activeAnnouncement;
+      const formattedText = 
+`*[MADING KELAS R RPL 7 - ${a.kategori.toUpperCase()}]*
+*${a.judul}*
+
+• *Mata Kuliah:* ${a.mataKuliah}
+• *Dosen:* ${a.dosen}
+• *Tenggat/Jadwal:* ${a.deadline}
+
+*Rincian:*
+${a.detailLengkap}${a.linkTambahan ? `\n\n• *Tautan:* ${a.linkTambahan}` : ""}`;
+
+      copyToClipboard(formattedText, "Info berhasil disalin! Siap ditempel ke WhatsApp.");
+    }
+
+    // =====================================================================
+    // FUNGSI MODAL PENGATURAN GOOGLE SHEETS
+    // =====================================================================
+    function openSheetsModal() {
+      document.getElementById("sheets-modal").classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeSheetsModal() {
+      document.getElementById("sheets-modal").classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function closeSheetsModalOnBackdrop(event) {
+      if (event.target.id === "sheets-modal") {
+        closeSheetsModal();
+      }
+    }
+
+    async function saveAndSyncSheets() {
+      const inputVal = document.getElementById("sheets-url-input").value.trim();
+      if (!inputVal) {
+        showToast("Silakan masukkan tautan CSV Google Sheets terlebih dahulu.", "⚠️");
+        return;
+      }
+      if (!inputVal.startsWith("http")) {
+        showToast("Tautan tidak valid. Pastikan diawali dengan https://", "⚠️");
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEY_URL, inputVal);
+      closeSheetsModal();
+      await fetchFromGoogleSheets(inputVal);
+      showToast("Berhasil menghubungkan mading ke Google Sheets!", "📊");
+    }
+
+    function resetToDefaultData() {
+      localStorage.removeItem(STORAGE_KEY_URL);
+      document.getElementById("sheets-url-input").value = "";
+      closeSheetsModal();
+      useSampleData();
+      showToast("Kembali menggunakan data contoh bawaan.", "✅");
+    }
+
+    function copySheetHeaders() {
+      const headers = "Judul\tKategori\tMata_Kuliah\tDosen\tDeadline\tPrioritas\tRingkasan\tDetail_Lengkap\tLink_Tambahan";
+      copyToClipboard(headers, "Header kolom disalin! Tempel langsung di sel A1 Google Sheets.");
+    }
+
+    function resetFilters() {
+      currentCategory = "Semua";
+      searchQuery = "";
+      document.getElementById("search-input").value = "";
+      const filterButtons = document.querySelectorAll(".filter-btn");
+      filterButtons.forEach((b, idx) => {
+        if (idx === 0) {
+          b.classList.remove("bg-stone-100", "text-slate-700", "font-medium");
+          b.classList.add("bg-slate-900", "text-white", "font-semibold");
+        } else {
+          b.classList.remove("bg-slate-900", "text-white", "font-semibold");
+          b.classList.add("bg-stone-100", "text-slate-700", "font-medium");
+        }
+      });
+      renderBoard();
+    }
+
+    // Helper salin ke clipboard kompatibel iframe
+    function copyToClipboard(text, successMsg) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg, "✅");
+      } catch (err) {
+        showToast("Gagal menyalin teks.", "⚠️");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Helper Toast Notification
+    let toastTimeout;
+    function showToast(message, icon = "✅") {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-message").textContent = message;
+      document.getElementById("toast-icon").textContent = icon;
+
+      toast.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.classList.add("hidden"), 300);
+      }, 3200);
+    }
+
+    // Sanitasi HTML untuk mencegah XSS dari input CSV
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
